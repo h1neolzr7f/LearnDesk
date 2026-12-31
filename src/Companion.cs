@@ -161,7 +161,7 @@ namespace Study
                 body.Children.Add(Gap(Split(Art(t.IsAi ? 2 : t.file.course.art, 65), Stack(T("任务完成", 22, ink, true), T(t.LastNote, 13, muted)), 65, 0), 0, 19, 0, 12));
                 if (t.Output != "")
                     body.Children.Add(Panel(Stack(T("运行结果", 12, "#9DDFC9"), T(t.Output, 20, white, true)), dark, 15, 12, false));
-                body.Children.Add(Gap(T(t.IsAi ? "不看提示，试着再做一次。" : t.file.course.id == Orientation.Id ? "回到工作台，点「真实窗口跟练」。换到别的软件时，按 Ctrl + Alt + F8 搜索功能名。" : t.file.course.Web ? "你刚刚修复了读取路径，并用四个样例验证了结果。想一想，如果 data 也可能为空，该在哪里加 ?. ？" : "你已经亲手写下、保存并运行了 Python。试试合上提示，再独立完成一次。", 14, muted), 0, 14, 0, 16));
+                body.Children.Add(Gap(T(t.IsAi ? "不看提示，试着再做一次。" : t.file.course.id == Orientation.Id ? "回到工作台，点「带我操作」→「真实窗口跟练」。换到别的软件时，按 Ctrl + Alt + F8 搜索功能名。" : t.file.course.Web ? "你刚刚修复了读取路径，并用四个样例验证了结果。想一想，如果 data 也可能为空，该在哪里加 ?. ？" : "你已经亲手写下、保存并运行了 Python。试试合上提示，再独立完成一次。", 14, muted), 0, 14, 0, 16));
                 var last = new Expander { Header = T("回看最后一步", 14, accent, true), Content = Gap(Stack(T(u.action, 14, ink, true, 6), T(u.check, 14, muted)), 5, 9, 0, 8) };
                 body.Children.Add(Gap(last, 0, 0, 0, 14));
                 body.Children.Add(Row(ActionButton("返回知径", "exit", true)));

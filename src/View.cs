@@ -16,7 +16,8 @@ namespace Study
 {
     internal partial class Main
     {
-        async void Countdown()
+        void Countdown() => Countdown(false);
+        async void Countdown(bool overview)
         {
             bool fire = false;
             await Work("请切到想学习的软件…", async ct =>
@@ -29,9 +30,9 @@ namespace Study
                 fire = true;
             });
             if (fire)
-                ReadScreen(GetForegroundWindow());
+                ReadScreen(GetForegroundWindow(), overview);
         }
-        async void ReadScreen(IntPtr h)
+        async void ReadScreen(IntPtr h, bool overview = false, bool once = false)
         {
             if (Busy || asking || closing)
                 return;
@@ -42,7 +43,7 @@ namespace Study
             }
             StopGuide();
             Shot s = null;
-            await Work("正在本机识别窗口…", async ct => { s = await Shot.Read(h, data.pixels, ct); });
+            await Work("正在本机识别窗口…", async ct => { s = await Shot.Read(h, once || data.pixels, ct); });
             if (s == null || closing)
             {
                 s?.Dispose();
@@ -55,7 +56,8 @@ namespace Study
             sentItems.Clear();
             boundShot = null;
             Front();
-            Go(1);
+            activeZone = 0;
+            Go(overview ? 7 : 1);
             Say(s.Warning + "本地识别到 " + s.Items.Count + " 项。勾选的内容只有点发送后才会发给模型。");
         }
         FrameworkElement LocatePage()
@@ -74,7 +76,7 @@ namespace Study
                 return view;
             }
             var s = shot;
-            var actions = Row(B("带到工作台", () => Go(0), true, "\uE72A"), B("清空", () => { ForgetShot(); Go(1); }));
+            var actions = Row(B("分区导览", () => Go(7)), B("带到工作台", () => Go(0), true, "\uE72A"), B("清空", () => { ForgetShot(); Go(1); }));
             view.Children.Add(Gap(Split(T(s.Program + "    /    " + s.Items.Count + " 项", 17, ink, true), actions, 0, -1), 0, 0, 0, 12));
             var results = Stack();
             var summary = T("", 13, accent, true);
@@ -121,7 +123,7 @@ namespace Study
                     System.Windows.Automation.AutomationProperties.SetName(tick, "附带 " + item.name);
                     var name = T(Cut(item.name, 37), 14, item.enabled ? ink : muted, true);
                     var text = Stack(name, T(item.role + "  " + (item.enabled ? item.state : "已禁用"), 12, muted));
-                    text.ToolTip = item.Label + "\n" + Explore.Explain(item.name, "");
+                    text.ToolTip = item.Label + "\n" + IconGuide.Describe(s.Program, item.name, item.role, "", item.tab).Explanation;
                     text.Cursor = Cursors.Hand;
                     text.MouseLeftButtonUp += (o, e) => Draw(item);
                     var point = B("标出", () => PointAt(item));
@@ -170,9 +172,12 @@ namespace Study
             {
                 right.Children.Add(preview);
                 right.Children.Add(Gap(T("点左侧名称可预览位置。OCR 与视觉位置需要自行核对。", 13, muted), 0, 9, 0, 7));
-                right.Children.Add(Row(B("遮挡隐私", Mask), B("查看大图", () => Dialogue("截图预览", new Image { Source = preview.Source, MaxHeight = 480 }, "关闭"))));
+                right.Children.Add(Row(B("图标记忆", () => IconTools(s)), B("遮挡隐私", Mask), B("查看大图", () => Dialogue("截图预览", new Image { Source = preview.Source, MaxHeight = 480 }, "关闭"))));
                 if (data.api && data.vision)
+                {
+                    right.Children.Add(B("只问图标 · 选小图", () => AskIcon(s)));
                     right.Children.Add(Check("下一次提问附上这张图片", attach, v => attach = v));
+                }
                 else
                     right.Children.Add(T("当前只向模型发送所选文字。发送图片需在自定义 API 中开启视觉。", 13, muted));
             }

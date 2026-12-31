@@ -19,15 +19,23 @@ namespace Study
 {
     internal partial class Main
     {
+        bool showCoach, landing;
         TextBox composer; bool includeHistory = true;
         FrameworkElement Home()
         {
             var content = Stack();
             var latest = topic.messages.LastOrDefault();
             var start = latest == null;
+            if (!showCoach && (landing || start && shot == null && doc == "" && draft == ""))
+            {
+                landing = false;
+                return Dashboard();
+            }
+            landing = false;
             if (start && shot == null && doc == "" && draft == "")
             {
-                content.Children.Add(Dashboard());
+                content.Children.Add(Heading("带我操作", "先选本机路线，也可以在下方输入想完成的任务。"));
+                content.Children.Add(Gap(Row(B("真实窗口跟练", () => ShowTrack(Track.Built[0]), true), B("选择其他任务", () => Go(6)), B("找一个按钮", ChooseTarget)), 0, 0, 0, 12));
             }
             else if (!start)
             {

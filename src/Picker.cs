@@ -55,7 +55,8 @@ namespace Study
     }
     internal partial class Main
     {
-        async void ChooseTarget()
+        void ChooseTarget() => ChooseTarget(false);
+        async void ChooseTarget(bool overview)
         {
             if (Busy || asking)
                 return;
@@ -81,12 +82,12 @@ namespace Study
             query.TextChanged += (o, e) => Draw();
             query.Loaded += (o, e) => query.Focus();
             Draw();
-            if (!Dialogue("想在哪个窗口找按钮？", Stack(T("按软件名或窗口标题筛选。点击下方一项即可读取，窗口标题列表只在本机显示。", 13, muted, false, 10), query, Gap(list, 0, 12),
+            if (!Dialogue(overview ? "想认识哪个软件？" : "想在哪个窗口找按钮？", Stack(T("按软件名或窗口标题筛选。点击下方一项即可读取，窗口标题列表只在本机显示。", 13, muted, false, 10), query, Gap(list, 0, 12),
               T(data.pixels ? "当前已开启截图识别，会读取选中窗口所在区域。" : "只在本机读取按钮和菜单名称，不截屏。", 13, accent)), "改用 3 秒倒计时"))
                 return;
             if (picked == null)
             {
-                Countdown();
+                Countdown(overview);
                 return;
             }
             IntPtr h = picked.Item1;
@@ -106,7 +107,7 @@ namespace Study
                 ready = true;
             });
             if (ready && !closing)
-                ReadScreen(h);
+                ReadScreen(h, overview);
         }
     }
 }

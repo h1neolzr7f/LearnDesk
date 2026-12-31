@@ -62,6 +62,7 @@ namespace Study
     public sealed class ScanItems : List<Item>
     {
         public bool incomplete;
+        internal readonly List<Zone> regions = new List<Zone>();
     }
     public static partial class Engine
     {
@@ -98,6 +99,13 @@ namespace Study
                     var type = cur.ControlType;
                     if (cur.IsPassword || type == ControlType.Edit || type == ControlType.DataItem)
                         continue;
+                    if (result.regions.Count < 90 && (type == ControlType.MenuBar || type == ControlType.ToolBar ||
+                        type == ControlType.StatusBar || type == ControlType.Tree || type == ControlType.Document ||
+                        type == ControlType.Tab || type == ControlType.DataGrid) && !cur.IsOffscreen && !cur.BoundingRectangle.IsEmpty)
+                    {
+                        var z = Zone.Structure(type, R(cur.BoundingRectangle));
+                        if (z != null) result.regions.Add(z);
+                    }
                     if (type == ControlType.Button || type == ControlType.MenuItem || type == ControlType.TabItem || type == ControlType.RadioButton || type == ControlType.CheckBox || type == ControlType.ComboBox || type == ControlType.Hyperlink || type == ControlType.SplitButton || type == ControlType.TreeItem || type == ControlType.ListItem || type == ControlType.Text)
                     {
                         var name = (cur.Name ?? "").Trim();

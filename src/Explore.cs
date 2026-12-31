@@ -55,6 +55,8 @@ namespace Study
             Add("新建标签页|New Tab", "打开一个新标签页，保留当前页面。");
         }
 
+        internal static bool Known(string name) => Meanings.ContainsKey(Adapt.Label(name));
+
         internal static string Explain(string name, string help)
         {
             if (Meanings.TryGetValue(Adapt.Label(name), out var description))
@@ -64,27 +66,7 @@ namespace Study
             return "这个控件没有提供更多说明。可以在软件的帮助或命令面板里搜索它的名字。";
         }
 
-        internal static string Read(Point point, int pid)
-        {
-            try
-            {
-                var control = AutomationElement.FromPoint(point);
-                for (int level = 0; level < 5 && control != null; level++)
-                {
-                    var info = control.Current;
-                    if ((info.ProcessId != pid && Pid(GetAncestor(WindowFromPoint(new System.Drawing.Point((int)point.X,(int)point.Y)), 2)) != pid) || info.IsPassword || info.ControlType == ControlType.Edit ||
-                        info.ControlType == ControlType.Document || info.ControlType == ControlType.Window)
-                        break;
-                    string label = (info.Name ?? "").Trim();
-                    if (label.Length > 0 && label.Length <= 90 && info.ControlType != ControlType.Pane &&
-                        info.ControlType != ControlType.Group && info.ControlType != ControlType.Text)
-                        return label + "\n" + Explain(label, info.HelpText);
-                    control = TreeWalker.ControlViewWalker.GetParent(control);
-                }
-            }
-            catch (Exception) { }
-            return "没读到图标名称。请对准图标中心，或查看软件自带的悬停提示。";
-        }
+        internal static string Read(Point point, int pid) => IconGuide.Probe(point, pid).Long;
     }
 
     internal sealed partial class Companion

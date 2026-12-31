@@ -23,3 +23,13 @@ jobs:
         run: .\Offline.exe --contract
       - name: Package Windows installer
         run: python package.py
+      - name: Validate unsigned MSIX with a local test identity
+        shell: powershell
+        run: .\packaging\build-msix.ps1 -Identity LearnDesk.LocalBuild -Publisher 'CN=LearnDesk Local Test' -PublisherDisplayName 'LearnDesk Local Test'
+      - name: Check interactive lessons in Chrome
+        shell: pwsh
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          if ($LASTEXITCODE) { throw 'Playwright setup failed.' }
+          $preview = Get-ChildItem Offline-*/home.png | Select-Object -First 1
+          node QA/test-web.cjs $preview.Directory.FullName

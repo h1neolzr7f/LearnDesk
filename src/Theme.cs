@@ -274,7 +274,7 @@ namespace Study
                 handled = true;
                 var id = w.ToInt32() - 1010;
                 var fg = GetForegroundWindow();
-                Dispatcher.InvokeAsync(() => { if (asking || closing) return; if (FloatingExplorer.Stop()) return; if (id == 7) { if (companion != null) { companion.Close(); return; } StopGuide(); Say("标注已结束。"); } else if (id == 8) { if (!StopGuide()) return; ReadScreen(fg); } else { if (!StopGuide()) return; Front(); Go(0); composer?.Focus(); } });
+                Dispatcher.InvokeAsync(() => { if (asking || closing) return; if (FloatingExplorer.Stop()) return; if (id == 7) { if (companion != null) { companion.Close(); return; } StopGuide(); Say("标注已结束。"); } else if (id == 8) { if (!StopGuide()) return; ReadScreen(fg); } else { if (!StopGuide()) return; Front(); showCoach = true; Go(0); composer?.Focus(); } });
             }
             return IntPtr.Zero;
         }
@@ -303,6 +303,8 @@ namespace Study
         }
         bool StopGuide()
         {
+            overlay?.Close();
+            overlay = null;
             guide?.Close();
             guide = null;
             if (companion == null)
@@ -325,20 +327,21 @@ namespace Study
             if (!StopGuide())
                 return;
             page = i;
+            if (i != 0) landing = false;
             nav.Children.Clear();
             foreach (int j in new[] { 0, 6, 1, 2, 3, 4, 5 })
             {
                 int k = j;
                 if (k == 0 || k == 3 || k == 5)
                     nav.Children.Add(Gap(T(k == 0 ? "学习" : k == 3 ? "我的资料" : "设置", 12, muted, true), 15, k == 0 ? 0 : 20, 0, 8));
-                var btn = B(labels[j], () => Go(k), false, symbols[j], i == k ? accent : white, i == k ? white : "#446459");
+                var btn = B(labels[j], () => { if (k == 0) { showCoach = false; landing = true; } Go(k); }, false, symbols[j], i == k ? accent : white, i == k ? white : "#446459");
                 btn.HorizontalContentAlignment = HorizontalAlignment.Left;
                 btn.Padding = new Thickness(15, 10, 9, 10);
                 nav.Children.Add(Gap(btn, 0, 0, 0, 4));
             }
-            location.Text = i == 0 ? labels[i] : i == 6 ? "动手学" : i <= 2 ? "学习" : i <= 4 ? "我的资料" : "设置";
+            location.Text = i == 7 ? "分区导览" : i == 0 ? labels[i] : i == 6 ? "动手学" : i <= 2 ? "学习" : i <= 4 ? "我的资料" : "设置";
             provider.Text = data.api ? "API    ·    " + Cut(data.model, 22) : data.isolate ? "DSH · 隔离模式" : dshLabel == "" ? "DeepSeek Harness" : "上次查看 · " + Cut(dshLabel.Split('/').Last(), 24);
-            FrameworkElement c = i == 0 ? Home() : i == 1 ? LocatePage() : i == 2 ? Library() : i == 3 ? HistoryPage() : i == 4 ? Reviews() : i == 6 ? Courses() : Preferences();
+            FrameworkElement c = i == 7 ? Overview() : i == 0 ? Home() : i == 1 ? LocatePage() : i == 2 ? Library() : i == 3 ? HistoryPage() : i == 4 ? Reviews() : i == 6 ? Courses() : Preferences();
             c.MaxWidth = 1060;
             body.Content = Scroll(Gap(c, 30, 2, 30, 24));
         }
@@ -391,6 +394,7 @@ namespace Study
             if (Busy)
                 return;
             topic = new Topic();
+            showCoach = false;
             includeHistory = true;
             mode = 0;
             draft = "";

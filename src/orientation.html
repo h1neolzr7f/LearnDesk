@@ -36,7 +36,7 @@ code span,#gutter{width:30px;display:inline-block;text-align:center}
 code b{color:#fa9783;font-weight:500}
 code em{color:#9ae1cd;font-style:normal}
 code small{color:#859fa7;margin-right:17px;font-size:15px}
-#gutter{border-radius:5px;color:#ff766b;font:700 20px/26px "Segoe UI";vertical-align:middle}
+#gutter{margin-right:10px;border-radius:5px;color:#ff766b;font:700 20px/26px "Segoe UI";vertical-align:middle}
 nav{margin-top:auto;gap:16px;border-top:1px solid #42565b;padding:10px 14px;flex-wrap:wrap}
 nav button{padding:3px 6px;border-radius:4px}
 #console{padding:0 18px 13px;color:#b2cbcb}
@@ -48,7 +48,16 @@ nav button{padding:3px 6px;border-radius:4px}
 footer button{color:#0c654d;font-weight:600;padding:5px 10px;background:#eaf4ed;border-radius:7px}
 footer button:disabled{opacity:.48;cursor:default}
 [hidden]{display:none!important}
-@media(max-width:660px){main{margin:8px auto;padding:12px;width:97%}.frame{font-size:12px}.rail{padding:11px 5px}.rail button{width:29px;height:32px}aside{width:28%;min-width:90px;padding:12px 6px}nav{gap:3px;padding:9px 6px}code{font-size:12px}code small{margin-right:6px}code span,#gutter{width:17px}header{font-size:12px}p{font-size:14px}.ide{min-height:300px}#console{padding:0 9px 10px}.target:after{right:-6px}}
+@media(max-width:660px){main{margin:8px auto;padding:12px;width:97%}.frame{font-size:12px}.rail{padding:11px 5px}.rail button{width:29px;height:32px}aside{width:28%;min-width:90px;padding:12px 6px}nav{gap:3px;padding:9px 6px}code{font-size:12px}code small{margin-right:6px}code span,#gutter{width:17px}#gutter{margin-right:8px}header{font-size:12px}p{font-size:14px}.ide{min-height:300px}#console{padding:0 9px 10px}.target:after{right:-6px}}
+body.mapping .region{position:relative;outline:2px solid #7ac9b3;outline-offset:-3px;cursor:pointer}
+body.mapping .region.current{outline:3px solid #ffb45b;outline-offset:-4px;background:#374944}
+body.mapping .region:after{content:attr(data-area);position:absolute;left:5px;top:5px;background:#96e2ce;color:#17342f;padding:2px 6px;font:600 13px/21px "Microsoft YaHei UI";border-radius:5px;white-space:nowrap;z-index:4;pointer-events:none}
+body.mapping .region.current:after{background:#ffb45b}
+body.mapping .rail:after{writing-mode:vertical-rl;letter-spacing:2px;left:9px}
+body.mapping .region button{pointer-events:none;opacity:.36}
+body.mapping .target:after{display:none}
+body.mapping .target{outline:none!important;box-shadow:none}
+footer button:disabled{opacity:.48}
 </style>
 <main>
 <header><span>知径　/　第一课　 ·　VS Code 界面示意</span><span id="count"></span></header>
@@ -79,7 +88,7 @@ footer button:disabled{opacity:.48;cursor:default}
 </div>
 </div>
 <div class="hint" role="status" id="feedback"></div>
-<div id="note" role="status" hidden></div><footer><button id="explore" aria-pressed="false">自由探索</button><span>指向图标按 F2 看讲解</span><div><button id="back">上一步</button>　<button id="reset">重新练习</button></div></footer>
+<div id="note" role="status" hidden></div><footer><button id="zones" aria-pressed="false">认识分区</button><button id="explore" aria-pressed="false">自由探索</button><span>指向图标按 F2 看讲解</span><div><button id="back">上一步</button>　<button id="reset">重新练习</button></div></footer>
 </main>
 <script>
 const tag='知径练习';
@@ -93,7 +102,41 @@ const steps=[
   ['consoleTab','调试信息去哪儿看？','点下方的「调试控制台」，留意它和「终端」的位置。','调试控制台用于查看调试会话信息。终端用于输入命令。']
 ];
 const other={git:'源代码管理用来查看文件改动和提交。',extensions:'扩展用于安装语言支持等工具。',settings:'管理菜单里可以打开设置。',terminal:'终端用于运行命令。',problems:'问题面板列出编辑器发现的错误和警告。',output:'输出面板显示工具和扩展的日志。'};
-let pos=0, exploring=false, hovered=null;
+let pos=0, exploring=false, hovered=null, mapping=false;
+const regions=[
+  ['.bar','标题栏','看当前文件名和项目名，先确认自己在哪个工程。'],
+  ['.rail','活动栏','切换资源管理器、搜索、源代码管理和调试等视图。'],
+  ['aside','侧栏','活动栏选中了什么，侧栏就显示相应的列表和选项。'],
+  ['code','编辑区','在这里阅读和修改代码。行号左边可设置断点。'],
+  ['nav','底部面板','在终端、调试控制台和输出之间切换，观察运行结果。']
+];
+let region=0;
+function selectRegion(i){
+  region=i;
+  $('count').textContent=(i+1)+' / '+regions.length;
+  $('title').textContent=regions[i][1];
+  $('instruction').textContent=regions[i][2];
+  document.querySelectorAll('.region').forEach((el,n)=>el.classList.toggle('current',n===i));
+  $('back').disabled=!i;
+  $('reset').textContent=i===regions.length-1?'回到练习':'下一区';
+}
+for(const [i,[selector,title]] of regions.entries()){
+  const zone=document.querySelector(selector);
+  zone.classList.add('region');
+  zone.dataset.area=(i+1)+' '+title;
+  zone.addEventListener('click',e=>{if(mapping){e.stopPropagation();selectRegion(i);}},true);
+}
+$('zones').onclick=()=>{
+  mapping=!mapping;
+  $('note').hidden=true;
+  $('explore').disabled=mapping;
+  document.body.classList.toggle('mapping',mapping);
+  $('zones').setAttribute('aria-pressed',String(mapping));
+  $('zones').textContent=mapping?'退出导览':'认识分区';
+  $('reset').textContent='重新练习';
+  $('back').textContent=mapping?'上一区':'上一步';
+  render();
+};
 function explain(button,x,y) {
   const note=$('note');
   const label=button.getAttribute('aria-label')||button.textContent;
@@ -113,6 +156,7 @@ document.addEventListener('keydown',e=>{
 });
 $('explore').onclick=()=>{
   exploring=!exploring;
+  $('zones').disabled=exploring;
   document.body.classList.toggle('free',exploring);
   $('explore').setAttribute('aria-pressed',String(exploring));
   $('explore').textContent=exploring?'退出探索':'自由探索';
@@ -125,7 +169,7 @@ function render(){
   document.title=tag+' · '+pos;
   $('count').textContent=done?'已完成':(pos+1)+' / '+steps.length;
   $('title').textContent=done?'现在，去真实窗口找一遍':steps[pos][1];
-  $('instruction').textContent=done?'打开知径，选「真实窗口跟练」。换到其他软件，按 Ctrl + Alt + F8 搜索功能名。':steps[pos][2];
+  $('instruction').textContent=done?'打开知径，选「带我操作」→「真实窗口跟练」。换到其他软件，按 Ctrl + Alt + F8 搜索功能名。':steps[pos][2];
   $('panel').textContent=['工作区','资源管理器','搜索'][pos]||'运行和调试';
   $('tree').textContent=['选择左侧工具','⌄  DEMO\n    main.py\n    README.md','⌕  搜索\n\n在文件中查找'][pos]||'›  变量\n›  监视\n›  调用堆栈';
   $('breakpoints').hidden=pos<3;
@@ -136,6 +180,10 @@ function render(){
   $('back').disabled=exploring||!pos;
   $('feedback').className='hint';
   $('feedback').textContent=pos?'✓  '+steps[pos-1][3]:'认准橙框里的编号，依次点击。点到其他图标也可以了解它的用途。';
+  if(mapping){
+    selectRegion(region);
+    $('feedback').textContent='随便点一个编号区域，看它负责什么。导览期间不推进练习。';
+  }
   if(exploring){
     $('title').textContent='自由探索';
     $('instruction').textContent='把鼠标移到任意图标或面板标签上，看看它有什么用。';
@@ -149,14 +197,15 @@ function render(){
   });
 }
 document.querySelectorAll('.frame button').forEach(b=>b.onclick=()=>{
+  if(mapping)return;
   if(exploring){const r=b.getBoundingClientRect();explain(b,r.left,r.bottom);return;}
   if(pos<steps.length&&steps[pos][0]===b.id){pos++;render();return;}
   const info=other[b.id]||steps.find(s=>s[0]===b.id)[3];
   $('feedback').className='hint wrong';
   $('feedback').textContent=info+(pos<steps.length?' 继续点橙框标出的目标。':'');
 });
-$('reset').onclick=()=>{pos=0;render();};
-$('back').onclick=()=>{pos=Math.max(0,pos-1);render();};
+$('reset').onclick=()=>{if(mapping){if(region===regions.length-1)$('zones').click();else selectRegion(region+1);return;}pos=0;render();};
+$('back').onclick=()=>{if(mapping){selectRegion(Math.max(0,region-1));return;}pos=Math.max(0,pos-1);render();};
 render();
 </script>
 </html>

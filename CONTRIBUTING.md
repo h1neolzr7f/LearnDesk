@@ -28,7 +28,8 @@ node QA/test-web.cjs $test.Directory.FullName
 | 范围 | 文件 |
 | --- | --- |
 | 第一课和真实窗口位置图 | [Orientation.cs](src/Orientation.cs)、[orientation.html](src/orientation.html) |
-| 图标词条、悬停解释、窗口管理 | [Explore.cs](src/Explore.cs)、[FloatingExplorer.cs](src/FloatingExplorer.cs) |
+| 图标词条、悬停解释、窗口管理 | [IconGuide.cs](src/IconGuide.cs)、 [Explore.cs](src/Explore.cs)、[FloatingExplorer.cs](src/FloatingExplorer.cs) |
+| 分区与局部识别 | [WorkspaceMap.cs](src/WorkspaceMap.cs)、[RegionOverlay.cs](src/RegionOverlay.cs)、[IconMemory.cs](src/IconMemory.cs) |
 | 控件读取、名称匹配和标注 | [Engine.cs](src/Engine.cs)、[Adapt.cs](src/Adapt.cs)、[Guide.cs](src/Guide.cs) |
 | 路线、跟练浮窗和步骤核对 | [Tracks.cs](src/Tracks.cs)、[Companion.cs](src/Companion.cs)、[Trip.cs](src/Trip.cs) |
 | 模型连接、数据保存 | [Transport.cs](src/Transport.cs)、[Store.cs](src/Store.cs) |
@@ -41,6 +42,16 @@ node QA/test-web.cjs $test.Directory.FullName
 使用 Windows x64 CPython 3.11 执行 `python package.py`。脚本依赖 msilib。先构建独立程序，再生成 MSI。升级版本时同步维护程序集版本、清单、安装包版本与 ProductCode，保留 UpgradeCode。发行版使用未签名的当前用户安装程序。
 
 Templates 和 QA/Examples 中的空白模板及样例由 QA/office.py 生成。只在需要重建它们时安装 openpyxl、python-docx 和 python-pptx。项目的两幅插画位于 Art 目录。
+
+### 商店打包准备
+
+运行 build.ps1 后，在 Windows PowerShell 5.1 中执行下列命令进行测试。生成物位于 obj 中，仅供结构验证，不要将测试身份的包发布给用户。
+
+```powershell
+.\packaging\build-msix.ps1 -Identity LearnDesk.LocalBuild -Publisher 'CN=LearnDesk Local Test' -PublisherDisplayName 'LearnDesk Local Test'
+```
+
+正式提交前需改用 Partner Center 为应用分配的标识、发布者和显示名，完成审核及打包应用的实际安装和数据迁移验证。打包脚本不会签名、上传或更改证书信任设置。
 
 ## 反馈
 

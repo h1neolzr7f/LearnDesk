@@ -27,6 +27,14 @@ async function verify(browser) {
   for (const width of [1010, 390]) {
     await p.setViewportSize({ width, height: 810 });
     await p.goto(pages.orientation);
+    await p.click("#zones");
+    assert.equal(await p.innerText("#title"), "标题栏");
+    await p.click(".rail");
+    assert.equal(await p.innerText("#title"), "活动栏");
+    for(let i=0;i<3;i++) await p.click("#reset");
+    assert.equal(await p.innerText("#title"), "底部面板");
+    await p.click("#reset");
+    await stage(0);
     await p.hover("#git");
     await p.keyboard.press("F2");
     assert.match(await p.innerText("#note"), /源代码管理/);

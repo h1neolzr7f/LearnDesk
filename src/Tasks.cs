@@ -23,39 +23,41 @@ namespace Study
         }
         FrameworkElement Dashboard()
         {
-            var recent = data.routes.LastOrDefault(r => r != null && !r.done && Course.Get(r.id) != null);
-            var next = Course.Get(recent?.id) ?? Course.All.FirstOrDefault(c => Mark(c)?.done != true) ?? Course.All[0];
-            var saved = Mark(next);
-            var tag = T(saved?.done == true ? "已完成   /   可重新练习" : saved == null ? "开发实战    /    " + next.duration : "接着上次练    /    第 " + (saved.position + 1) + " 步", 13, accent, true, 6);
-            var hero = Stack(tag, T(next.name, 26, dark, true, 3), T(next.summary, 14, "#315B50", false, 17), Row(Gap(B(saved == null ? "查看 " + next.steps.Length + " 个步骤" : saved.done ? "再练一次" : "继续任务", () => SelectCourse(next.id), true, "\uE768"), 0)));
-            hero.HorizontalAlignment = HorizontalAlignment.Left;
             var intro = Course.Get(Orientation.Id);
-            var live = Track.Built.Single(t => t.id == "orient-live");
-            if (!data.progress.TryGetValue(live.id, out var completed) || completed < live.steps.Count)
-            {
-                hero = Stack(T("第一课    /    熟悉软件界面", 13, accent, true, 6),
-                    T(Orientation.Name, 25, dark, true, 4),
-                    T("以 VS Code 为例，跟着橙框找到每一步。", 14, "#315B50", false, 15),
-                    Row(B(Mark(intro)?.done == true ? "再练一次" : "开始图标练习", () => StartMission(intro, true), true, "\uE768"),
-                        B("真实窗口跟练", () => ShowTrack(live))));
-                hero.HorizontalAlignment = HorizontalAlignment.Left;
-            }
-            var banner = Banner(hero, 204);
-            var heading = Gap(Split(T("找功能和图标", 18, ink, true), Gap(B("自由探索", () => { if (StopGuide()) FloatingExplorer.Start(this); }, true, "\uE721"), 0), 0, -1), 0, 12, 0, 9);
+            var hero = Stack(T("第一课    /    VS Code    ·    3 分钟", 13, accent, true, 8),
+                T("跟着橙框，认识新软件", 25, dark, true, 5),
+                T("从文件树到调试控制台，六步找到常用入口。", 14, "#315B50", false, 15),
+                Row(Gap(B(Mark(intro)?.done == true ? "重温第一课" : "开始图标练习", () => StartMission(intro, true), true, "\uE768"), 0)));
+            hero.HorizontalAlignment = HorizontalAlignment.Left;
             var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
-            string[] title = { "窗口内查找", "图标练习", "真实窗口跟练" }, sub = { "按功能名找位置", "六步熟悉界面", "VS Code 调试入口" };
+            string[] title = { "认识软件", "自由探索", "带我操作" };
+            string[] sub = { "看懂窗口分区和常用工具。", "悬停在图标上，了解用途。", "选个目标，跟着步骤操作。" };
+            int[] art = { 1, 0, 2 };
             for (int j = 0; j < 3; j++)
             {
                 int i = j;
-                var b = Gap(B(title[i], () => { if (i == 0) ChooseTarget(); else if (i == 1) SelectCourse(Orientation.Id); else ShowTrack(live); }), 6, 0, 6);
-                b.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-                b.Padding = new Thickness(13, 14, 11, 14);
-                var txt = Stack(T(title[i], 16, ink, true, 4), T(sub[i], 12, muted));
-                txt.VerticalAlignment = VerticalAlignment.Center;
-                b.Content = Split(Art(i, 56), txt, 56, 0, 11);
-                grid.Children.Add(b);
+                var card = Gap(B(title[i], () =>
+                {
+                    if (i == 0) ChooseTarget(true);
+                    else if (i == 1) { if (StopGuide()) FloatingExplorer.Start(this); }
+                    else { showCoach = true; Go(0); composer?.Focus(); }
+                }), 6, 0, 6);
+                card.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+                card.VerticalAlignment = VerticalAlignment.Stretch;
+                card.Padding = new Thickness(16, 16, 16, 18);
+                var drawing = Art(art[i], 76);
+                drawing.HorizontalAlignment = HorizontalAlignment.Left;
+                card.Content = Stack(Split(drawing, Icon("\uE72A", 16), 0, -1), Gap(T(title[i], 19, ink, true, 5), 0, 11), T(sub[i], 14, muted));
+                grid.Children.Add(card);
             }
-            return Gap(Stack(banner, heading, grid), 0, 0, 0, 18);
+            var recent = data.routes.LastOrDefault(r => r != null && !r.done && Course.Get(r.id) != null);
+            var links = Row();
+            if (recent != null)
+                links.Children.Add(B("继续 · " + Cut(Course.Get(recent.id).name, 12), () => SelectCourse(recent.id)));
+            if (shot != null || draft != "" || doc != "" || topic.messages.Count > 0)
+                links.Children.Add(B("返回提问", () => { showCoach = true; Go(0); }));
+            return Stack(Banner(hero, 212), Gap(T("今天想怎么学？", 19, ink, true), 0, 21, 0, 12), grid,
+                Gap(links, 0, 19), Gap(T("分区与悬停讲解默认在本机完成。需要模型时，由你确认要发送的内容。", 12, muted), 0, 7));
         }
         internal static FrameworkElement Road(IEnumerable<Hint> all, int index, bool done)
         {

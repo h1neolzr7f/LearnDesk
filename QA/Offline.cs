@@ -16,6 +16,29 @@ namespace Study
         internal void Offscreen()
         {
             Offline.Snap(root, "home", 1120, 802);
+            Offline.Snap(root, "home-small", 862, 578);
+            var controls = new ScanItems();
+            controls.regions.Add(Zone.Structure(System.Windows.Automation.ControlType.MenuBar, new System.Drawing.Rectangle(0, 0, 1000, 45)));
+            controls.regions.Add(Zone.Structure(System.Windows.Automation.ControlType.Tree, new System.Drawing.Rectangle(70, 46, 243, 595)));
+            controls.regions.Add(Zone.Structure(System.Windows.Automation.ControlType.StatusBar, new System.Drawing.Rectangle(0, 645, 1000, 35)));
+            for (int j = 0; j < 5; j++)
+                controls.Add(new Item { name = new[] { "Explorer", "Search", "Source Control", "Run and Debug", "Extensions" }[j], enabled = true, box = new System.Drawing.Rectangle(10, 65 + j * 55, 38, 39) });
+            controls.Add(new Item { name = "Terminal", enabled = true, box = new System.Drawing.Rectangle(342, 530, 90, 33) });
+            controls.Add(new Item { name = "Output", enabled = true, box = new System.Drawing.Rectangle(440, 530, 90, 33) });
+            shot = new Shot { Program = "Code", Area = new System.Drawing.Rectangle(0, 0, 1000, 680), Items = controls };
+            var groups = Zone.Build(shot);
+            Offline.Check(groups.Count == 5 && groups.Count(z => !z.Inferred) == 3, "areas from UIA and estimates");
+            activeZone = groups.FindIndex(z => z.Tools.Count == 5);
+            Offline.Check(activeZone >= 0, "activity bar grouped");
+            Go(7);
+            Offline.Snap(root, "overview", 1120, 802);
+            Go(1);
+            Offline.Snap(root, "locate", 1120, 802);
+            ForgetShot();
+            showCoach = true;
+            Go(0);
+            Offline.Snap(root, "goals", 1120, 802);
+            showCoach = false;
             Go(6);
             Offline.Snap(root, "route", 1120, 802);
             Offline.Snap(root, "narrow", 862, 578);
@@ -136,6 +159,35 @@ namespace Study
             Check(Explore.Explain("Run and Debug (Ctrl+Shift+D)", "").Contains("调试视图"), "explain localized tool with shortcut");
             Check(Explore.Explain("源代码管理", "").Contains("提交") && Explore.Explain("Terminal", "").Contains("命令"), "off-route explanations");
             Check(Explore.Explain("Unknown", "Built-in hint") == "Built-in hint" && Explore.Explain("Unknown", "").Contains("没有提供"), "no invented meaning");
+            Check(IconGuide.Describe("Code", "Run and Debug (Ctrl+Shift+D)", "", "", true).Explanation.Contains("侧栏"), "debug view tab guidance");
+            Check(IconGuide.Describe("Code", "Run and Debug", "", "", false).Explanation.Contains("启动调试"), "distinguish run button");
+            Check(IconGuide.Describe("blender", "Bevel", "", "", false).Explanation.Contains("圆角"), "Blender bilingual knowledge");
+            Check(IconGuide.Describe("app", "Unknown", "按钮", "hello", false).Source == "软件自带说明", "app help");
+            Check(!IconGuide.Describe("app", "", "", "", false).Usable, "no invented unlabeled icon");
+            Check(Study.Main.IconBox(1280, 960, 320, 240, 640, 480).X == 624 && Study.Main.IconBox(20, 20, 0, 0, 40, 40).IsEmpty, "icon selection scales to source");
+            using (var tile = new System.Drawing.Bitmap(32, 32))
+            using (var scene = new System.Drawing.Bitmap(270, 140))
+            {
+                Check(IconTemplate.Learn(tile, "Editor", "Tool") == null, "uniform samples rejected");
+                using (var g = System.Drawing.Graphics.FromImage(tile))
+                {
+                    g.FillEllipse(System.Drawing.Brushes.White, 4, 4, 21, 21);
+                    g.FillRectangle(System.Drawing.Brushes.Gray, 17, 17, 10, 10);
+                }
+                var icon = IconTemplate.Learn(tile, "Editor", "Tool");
+                Check(icon.Valid() && !new IconTemplate{app="a",name="n",sample="?"}.Valid(), "icon template validated");
+                var memory = Data.Load();
+                memory.icons.Add(icon);
+                memory.Save();
+                Check(Data.Load().icons.Single().sample == icon.sample, "protected icon persistence");
+                using (var g = System.Drawing.Graphics.FromImage(scene))
+                    g.DrawImageUnscaled(tile, 101, 28);
+                var found = icon.Find(scene, System.Threading.CancellationToken.None);
+                Check(found.X == 101 && found.Y == 28, "relocated icon found");
+                using (var g = System.Drawing.Graphics.FromImage(scene))
+                    g.DrawImageUnscaled(tile, 182, 45);
+                Check(icon.Find(scene, System.Threading.CancellationToken.None).IsEmpty, "ambiguous icons never auto-marked");
+            }
             var intro = New(Orientation.Id);
             Check(Course.All.First().id == Orientation.Id && Track.Match("调试入口在哪").id == "orient-live", "orientation is the default");
             Check(intro.file.Html().Contains(intro.file.Tag + " · 0") && !intro.file.Html().Contains("https://"), "offline map");
@@ -333,8 +385,12 @@ namespace Study
             try
             {
                 var url = "http://127.0.0.1:" + ((System.Net.IPEndPoint)server.LocalEndpoint).Port + "/v1";
+                string sample;
+                using (var sampleImage = new System.Drawing.Bitmap(144, 100))
+                    sample = "data:image/png;base64," + Convert.ToBase64String(Shot.Encode(sampleImage));
                 var job = Task.Run(async () =>
                 {
+                    for (int round = 0; round < 2; round++)
                     using (var client = await server.AcceptTcpClientAsync())
                     {
                         using (var net = client.GetStream())
@@ -362,6 +418,9 @@ namespace Study
                             var bytes = new BinaryReader(net).ReadBytes(len);
                             if (!h.StartsWith("POST /v1/chat/completions ") || !h.Contains("Bearer fake-only") || !Encoding.UTF8.GetString(bytes).Contains("demo-141"))
                                 throw new Exception("request mismatch");
+                            var body = Encoding.UTF8.GetString(bytes);
+                            if (round == 1)
+                                Check(body.Contains(sample) && body.Contains("image_url") && !body.Contains("only local test"), "only selected icon crop in vision request");
                             var reply = Encoding.UTF8.GetBytes("{\"choices\":[{\"message\":{\"content\":\"1. 选择主题\\n2. 选择浅色\"}}]}");
                             var top = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: " + reply.Length + "\r\n\r\n");
                             net.Write(top, 0, top.Length);
@@ -371,6 +430,7 @@ namespace Study
                     }
                 });
                 var result = await Engine.Api(url, "demo-141", "fake-only", "only local test", ct.Token);
+                await Engine.Api(url, "demo-141", "fake-only", "icon only", ct.Token, sample);
                 await job;
                 Check(Hint.Parse(result).Count == 2, "loopback Chat Completions request and numbered response");
             }

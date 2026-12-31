@@ -8,7 +8,13 @@ LearnDesk is a Chinese-language Windows coach for beginner developers. It marks 
 
 ![A six-step interactive map of a code editor](docs/images/practice.gif)
 
-Start with the offline map. Find Explorer, Search and Run and Debug, place a breakpoint, locate its entry and open the Debug Console. The map is a simulation. For the real application, choose **真实窗口跟练** and select a VS Code window. The coach displays a reference diagram and uses Windows UI Automation to identify accessible controls. Custom-drawn icons, duplicate names and hidden panels may need manual calibration.
+![Three ways to learn](docs/images/home.png)
+
+**认识软件** maps the selected window. Numbered areas come from accessibility roles or inferred groups of controls. Use **原窗口看分区** to display the map over the real application for eight seconds. **自由探索** explains icons on hover. **带我操作** opens local walkthroughs and optional AI guidance.
+
+For custom-drawn icons, opt in to a local screenshot and select **图标记忆** to save a 16 × 16 grayscale sample with a label. Matching is manual, app-specific and sensitive to theme and scale. Ambiguous matches are rejected. With a compatible vision provider, you can also send a single previewed crop instead of an entire window.
+
+Start with the offline map. Find Explorer, Search and Run and Debug, place a breakpoint, locate its entry and open the Debug Console. The map is a simulation. For the real application, choose **带我操作 → 真实窗口跟练** and select a VS Code window. The coach displays a reference diagram and uses Windows UI Automation to identify accessible controls. Custom-drawn icons, duplicate names and hidden panels may need manual calibration.
 
 - Press **Ctrl + Alt + F8** in an application to search its controls by name. English and Chinese aliases are supported.
 - While following a real window, point at a control and press **F2** for a single explanation. Pause or exit coaching to restore the normal key behavior.

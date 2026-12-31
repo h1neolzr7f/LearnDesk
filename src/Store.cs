@@ -19,7 +19,7 @@ using System.Threading;
 [assembly: AssemblyTitle("知径 · LearnDesk")]
 [assembly: AssemblyDescription("屏幕引导与计算机练习")]
 [assembly: AssemblyProduct("LearnDesk")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 namespace Study
 {
     public class Card
@@ -53,6 +53,7 @@ namespace Study
     }
     public class Data
     {
+        public List<IconTemplate> icons = new List<IconTemplate>();
         public Dictionary<string, string> exercises = new Dictionary<string, string>();
         public List<Track> tracks = new List<Track>(); public Dictionary<string, int> progress = new Dictionary<string, int>();
         public List<Bookmark> routes = new List<Bookmark>();
@@ -77,6 +78,7 @@ namespace Study
         }
         internal Data Normalize()
         {
+            icons = (icons ?? new List<IconTemplate>()).Where(i => i != null && i.Valid()).Take(64).ToList();
             if (exercises == null)
                 exercises = new Dictionary<string, string>();
             if (tracks == null)
