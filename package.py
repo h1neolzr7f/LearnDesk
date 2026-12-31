@@ -12,13 +12,13 @@ def rows(table, *items):
     m.add_data(db, table, list(items))
 
 
-name = "LearnDesk-1.6.0-x64.msi"
+name = "LearnDesk-1.7.0-x64.msi"
 db = m.init_database(
     name,
     schema,
     "LearnDesk",
-    "{F8DA3B48-04B1-4A7F-95E7-66FCC62A30A9}",
-    "1.6.0",
+    "{C6EDE7B7-EC66-4BE0-BD62-CAE0B9934CCF}",
+    "1.7.0",
     "LearnDesk",
 )
 summary = db.GetSummaryInformation(20)
@@ -41,7 +41,7 @@ rows(
     (
         "{4DE2BBA5-DED6-430A-A2C1-56E7340F65C2}",
         "1.0.0",
-        "1.6.0",
+        "1.7.0",
         None,
         256,
         None,
@@ -76,7 +76,7 @@ rows(
 rows("FeatureComponents", ("Desktop", "Core"))
 rows(
     "Registry",
-    ("IsInstalled", 1, r"Software\LearnDesk", "InstalledVersion", "1.6.0", "Core"),
+    ("IsInstalled", 1, r"Software\LearnDesk", "InstalledVersion", "1.7.0", "Core"),
 )
 rows(
     "Shortcut",
@@ -105,7 +105,7 @@ rows(
         "Core",
         "LRNDESK.EXE|LearnDesk.exe",
         Path("LearnDesk.exe").stat().st_size,
-        "1.6.0.0",
+        "1.7.0.0",
         None,
         512,
         idx,

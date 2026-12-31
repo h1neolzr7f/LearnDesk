@@ -13,6 +13,9 @@ namespace Study
         internal string Name = "", Explanation = "", Source = "无法识别", Detail = "", AppName = "";
         internal IntPtr Window;
         internal int Process;
+        internal bool CanInspect, Estimated;
+        internal IconTemplate Preview;
+        internal byte[] LocalCrop;
         internal bool Usable => Name.Length > 0;
         internal bool Current => Window != IntPtr.Zero && IsWindow(Window) && Pid(Window) == Process;
         internal string Short => (Usable ? Name + "  ·  " : "") + Source + "\n" + Explanation;
@@ -93,7 +96,7 @@ namespace Study
             if (key.Length == 0)
             {
                 card.Name = "";
-                card.Explanation = "没有读到图标名称。试试在「认识软件」中选「看不清图标？」。";
+                card.Explanation = "没有读到图标名称。可在「自由探索」开启自绘识别。";
                 return card;
             }
             if (entries.TryGetValue(program + "/" + key, out var local))
@@ -131,29 +134,48 @@ namespace Study
             var p = new System.Drawing.Point((int)point.X, (int)point.Y);
             var window = GetAncestor(WindowFromPoint(p), 2);
             var empty = Describe("", "", "", "", false);
-            if (window == IntPtr.Zero || Pid(window) != pid) return empty;
+            if (window == IntPtr.Zero || Pid(window) != pid)
+                return empty;
             try
             {
                 var control = AutomationElement.FromPoint(point);
+                bool surface = false;
                 for (int level = 0; level < 5 && control != null; level++)
                 {
                     var info = control.Current;
                     var type = info.ControlType;
-                    if (info.IsPassword || type == ControlType.Edit || type == ControlType.Document ||
-                        type == ControlType.Window || type == ControlType.DataItem) break;
+                    if (info.IsPassword || type == ControlType.Edit || type == ControlType.Document || type == ControlType.DataItem)
+                    {
+                        empty.Source = "已跳过";
+                        empty.Explanation = "输入区、文档和数据项不做图标识别。";
+                        return empty;
+                    }
+                    if (level == 0)
+                        surface = type == ControlType.Pane || type == ControlType.Custom || type == ControlType.Image ||
+                            type == ControlType.Button || type == ControlType.Window || type == ControlType.ToolBar ||
+                            type == ControlType.MenuItem || type == ControlType.Group || type == ControlType.TabItem;
+                    if (type == ControlType.Window)
+                        break;
                     var label = (info.Name ?? "").Trim();
-                    if (label.Length == 0 && (type == ControlType.Button || type == ControlType.TabItem || type == ControlType.MenuItem) &&
+                    var box = info.BoundingRectangle;
+                    bool compact = !box.IsEmpty && box.Width <= 230 && box.Height <= 110 && box.Contains(point);
+                    bool custom = compact && (type == ControlType.Custom || type == ControlType.Image || type == ControlType.Pane);
+                    if (label.Length == 0 && (custom || type == ControlType.Button || type == ControlType.TabItem || type == ControlType.MenuItem) &&
                         !string.IsNullOrWhiteSpace(info.HelpText) && info.HelpText.Length < 150)
                     {
-                        if (window != GetAncestor(WindowFromPoint(p), 2) || Pid(window) != pid) return empty;
+                        if (window != GetAncestor(WindowFromPoint(p), 2) || Pid(window) != pid)
+                            return empty;
                         return new IconGuide { Source = "软件自带说明", Explanation = Cut(info.HelpText, 145), Window = window, Process = pid };
                     }
-                    if (label.Length > 0 && label.Length <= 90 && type != ControlType.Pane &&
-                        type != ControlType.Group && type != ControlType.Text && type != ControlType.Custom)
+                    if (label.Length > 0 && label.Length <= 90 && (custom ||
+                        (type != ControlType.Pane && type != ControlType.Group && type != ControlType.Text &&
+                         type != ControlType.Custom && type != ControlType.ToolBar && (type != ControlType.Image || compact))))
                     {
-                        if (window != GetAncestor(WindowFromPoint(p), 2) || Pid(window) != pid) return empty;
+                        if (window != GetAncestor(WindowFromPoint(p), 2) || Pid(window) != pid)
+                            return empty;
                         string help = info.HelpText ?? "";
-                        if (string.IsNullOrWhiteSpace(help)) help = info.AcceleratorKey ?? "";
+                        if (string.IsNullOrWhiteSpace(help))
+                            help = info.AcceleratorKey ?? "";
                         var card = Describe(App(window), label, info.LocalizedControlType, help, type == ControlType.TabItem);
                         card.Window = window;
                         card.Process = pid;
@@ -161,6 +183,7 @@ namespace Study
                     }
                     control = TreeWalker.ControlViewWalker.GetParent(control);
                 }
+                empty.CanInspect = surface;
             }
             catch { }
             return empty;
@@ -171,26 +194,39 @@ namespace Study
     {
         internal void Teach(IconGuide icon)
         {
-            if (icon == null || !icon.Usable || closing) return;
+            if (icon == null || !icon.Usable || closing)
+                return;
             string key = Adapt.Label(icon.Name);
             string id = null;
             if (icon.AppName.Equals("Code", StringComparison.OrdinalIgnoreCase) ||
                 icon.AppName.Equals("Code - Insiders", StringComparison.OrdinalIgnoreCase))
             {
-                if (new[] { "explorer", "资源管理器", "run and debug", "运行和调试", "debug console", "调试控制台" }.Contains(key)) id = "orient-live";
-                if (key == "search" || key == "搜索") id = "search";
-                if (key == "extensions" || key == "扩展") id = "plugins";
-                if (key == "terminal" || key == "终端") id = "terminal";
-                if (key == "breakpoints" || key == "断点") id = "debug";
+                if (new[] { "explorer", "资源管理器", "run and debug", "运行和调试", "debug console", "调试控制台" }.Contains(key))
+                    id = "orient-live";
+                if (key == "search" || key == "搜索")
+                    id = "search";
+                if (key == "extensions" || key == "扩展")
+                    id = "plugins";
+                if (key == "terminal" || key == "终端")
+                    id = "terminal";
+                if (key == "breakpoints" || key == "断点")
+                    id = "debug";
             }
-            var route = Track.Built.FirstOrDefault(t => t.id == id) ?? Track.Match(key);
-            if (route != null && route.Accept(icon.AppName)) { ShowTrack(route); return; }
+            var route = icon.Estimated ? null : Track.Built.FirstOrDefault(t => t.id == id) ?? Track.Match(key);
+            if (route != null && route.Accept(icon.AppName))
+            {
+                ShowTrack(route);
+                return;
+            }
             if (draft.Length > 0 || doc.Length > 0 || topic.messages.Count > 0)
             {
-                if (!Confirm("开始新提问会清空当前草稿和附带材料。继续吗？")) return;
+                if (!Confirm("开始新提问会清空当前草稿和附带材料。继续吗？"))
+                    return;
             }
             Fresh();
             draft = "在 " + icon.AppName + " 里看到「" + icon.Name + "」。先解释它的用途，再带我一步一步找到它。说明每一步点哪里、会看到什么。";
+            if (icon.Estimated)
+                draft = "图标名称来自本机推测，请先帮我核对，无法确定时请说明。\n" + draft;
             showCoach = true;
             Go(0);
             Say("已准备好问题。可以选择窗口补充信息，确认后再发送。");

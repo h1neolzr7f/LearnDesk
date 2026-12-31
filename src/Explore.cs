@@ -53,6 +53,29 @@ namespace Study
             Add("加粗|Bold", "让选中的文字变粗，再按一次可取消。");
             Add("自动求和|AutoSum", "为相邻的数字区域插入求和公式，确认前核对范围。");
             Add("新建标签页|New Tab", "打开一个新标签页，保留当前页面。");
+            Add("添加|Add", "通常用来新建项目或添加一项，也可能表示放大。先看旁边的工具。");
+            Add("关闭|Close", "可能关闭面板、标签或窗口。先确认要关闭的范围和未保存的修改。");
+            Add("菜单|Menu", "展开导航或命令列表，常用于找藏起来的工具。");
+            Add("确认|Confirm|Apply", "确认选择或应用当前修改。先核对选项。");
+            Add("播放或运行|Play", "通常会播放内容、开始预览或执行任务。请先看当前对象和运行配置。");
+            Add("暂停|Pause", "临时暂停播放或运行，通常可以继续。");
+            Add("筛选|Filter", "按条件只显示一部分内容。找不到项目时可检查筛选条件。");
+            Add("打印|Print", "查看打印选项或发送打印任务，先确认设备和页数。");
+            Add("编辑|Edit", "进入修改模式，用于更改当前项目的内容或属性。");
+            Add("删除|Delete|Remove", "可能移除当前选中内容。请先确认能否恢复。");
+            Add("主页|Home", "回到起始页或默认视图。");
+            Add("复制|Copy", "把选中内容复制到剪贴板。");
+            Add("粘贴|Paste", "把剪贴板内容插入当前位置，留意其中的私人信息。");
+            Add("剪切|Cut", "把选中内容移入剪贴板，原处的内容会被移除。");
+            Add("下载|Download", "把内容保存到本机，也可能打开下载记录。");
+            Add("上传|Upload", "可能把文件发送到服务器，请先核对目标和共享范围。");
+            Add("放大|Zoom In", "让当前视图显示更多细节。");
+            Add("缩小|Zoom Out", "缩小视图，查看更大范围的内容。");
+            Add("后退|Back", "返回上一个位置，也可能表示上一步。");
+            Add("前进|Forward", "转到下一个位置，也可能表示下一步。");
+            Add("帮助|Help", "查看当前工具的说明、帮助文档或支持入口。");
+            Add("链接|Link", "通常用于添加、复制或打开链接，也可能关联两个对象。");
+            Add("收藏|Favorite|Bookmark", "将当前内容加入收藏，或查看之前标记的内容。");
         }
 
         internal static bool Known(string name) => Meanings.ContainsKey(Adapt.Label(name));
@@ -66,7 +89,6 @@ namespace Study
             return "这个控件没有提供更多说明。可以在软件的帮助或命令面板里搜索它的名字。";
         }
 
-        internal static string Read(Point point, int pid) => IconGuide.Probe(point, pid).Long;
     }
 
     internal sealed partial class Companion
@@ -142,9 +164,10 @@ namespace Study
                     ExplainFor("仍在等待软件响应，请稍后再试。", 3);
                     return;
                 }
-                reading = Task.Run(() => Explore.Read(new Point(pos.X, pos.Y), target.ProcessId));
+                var reader = new DrawnIcon(target.H, target.ProcessId, pos, System.Threading.CancellationToken.None);
+                reading = Task.Run(async () => (await reader.Read(false, new IconTemplate[0])).Long);
                 var result = await Task.WhenAny(reading, Task.Delay(1600));
-                if (!ended && target.Current && GetForegroundWindow() == target.H)
+                if (!ended && target.Current && GetForegroundWindow() == target.H && System.Windows.Forms.Cursor.Position == pos)
                     ExplainFor(result == reading ? await reading : "读取超时，请稍后再试。", 9);
             }
             catch (Exception) { if (!ended) ExplainFor("暂时无法读取图标，请重新定位。", 4); }

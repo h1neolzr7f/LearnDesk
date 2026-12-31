@@ -19,7 +19,7 @@ using System.Threading;
 [assembly: AssemblyTitle("知径 · LearnDesk")]
 [assembly: AssemblyDescription("屏幕引导与计算机练习")]
 [assembly: AssemblyProduct("LearnDesk")]
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
 namespace Study
 {
     public class Card

@@ -128,18 +128,37 @@ namespace Study
                 }
                 hint.Text = "请检查右侧图片是否含敏感内容。将仅发送这张局部图和下方问题，模型服务可能收费。";
             };
-            string question = "请用简体中文解释图片中央图标的名称、用途和点击后的变化。仅凭视觉推测，不确定时请明确说明。不要执行任何操作。";
             var content = Stack(T(data.model + "   ·   " + data.address, 13, accent, true, 8),
                 new ScrollViewer { Content = canvas, MaxHeight = 312, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto },
-                Split(hint, preview, 0, 170), T(question, 13, ink));
+                Split(hint, preview, 0, 170), T(IconQuestion, 13, ink));
             if (!Dialogue("只问图标 · 点选并检查局部图片", content, "确认发送局部图", () =>
             {
                 if (photo != null) return true;
                 hint.Text = "请先点选图标，再核对右侧局部图。";
                 return false;
             })) return;
+            await SendIcon(photo);
+        }
+
+        const string IconQuestion = "请用简体中文解释图片中央图标的名称、用途和点击后的变化。仅凭视觉推测，不确定时请明确说明。不要执行任何操作。";
+        internal bool OfferIconQuestion => !closing && !Busy && data.api && data.vision;
+
+        internal async void PreviewIconQuestion(byte[] bytes)
+        {
+            if (!OfferIconQuestion || bytes == null || !StopGuide()) return;
+            Front();
+            var content = Stack(T(data.model + "   ·   " + data.address, 13, accent, true, 8),
+                new Image { Source = Picture(bytes), Width = 180, Height = 180, Stretch = Stretch.Uniform },
+                T("确认图标居中且没有敏感信息。只发送上方局部图和下方问题。模型服务可能收费。", 14, ink, true, 9),
+                T(IconQuestion, 13, ink));
+            if (!Dialogue("只问图标 · 核对悬停时的局部图", content, "确认发送局部图")) return;
+            await SendIcon("data:image/png;base64," + Convert.ToBase64String(bytes));
+        }
+
+        async Task SendIcon(string photo)
+        {
             string answer = null;
-            await Work("正在请求局部图标说明…", async ct => { answer = await Engine.Api(data.address, data.model, keyCache, question, ct, photo); });
+            await Work("正在请求局部图标说明…", async ct => { answer = await Engine.Api(data.address, data.model, keyCache, IconQuestion, ct, photo); });
             if (!closing && !string.IsNullOrWhiteSpace(answer))
                 Dialogue("视觉推测 · 请在软件中核对", T(Cut(answer, 1500), 15, ink), "关闭");
         }
@@ -202,7 +221,7 @@ namespace Study
             List();
             IconTemplate learned = null;
             var panel = Stack(T("本机图标记忆   /   " + s.Program, 15, accent, true, 5),
-                T("仅保存选区的 16 × 16 灰度缩略图和名称，随学习库在本机加密。只在同一软件的截图中手动查找。", 13, muted, false, 8),
+                T("程序名、名称和 16 × 16 灰度图随学习库在本机加密。可手动查找，也可在自由探索开启自绘识别后自动比对。", 13, muted, false, 8),
                 saved, Row(B("放大", () => Resize(canvas.Width * 1.5)), B("缩小", () => Resize(canvas.Width / 1.5))), viewer,
                 Gap(Split(preview, Stack(note, name), 60, 0), 0, 10));
             bool Validate()

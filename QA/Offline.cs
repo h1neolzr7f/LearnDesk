@@ -86,8 +86,62 @@ namespace Study
             Snap(obj, label, 372, 0);
             Check(obj.ActualHeight > 120 && obj.ActualHeight < 860, "coach render " + label);
         }
+        static void DrawnIcons()
+        {
+            var p = new System.Drawing.Point(40,40);
+            var none = new IconTemplate[0];
+            using (var tile = new System.Drawing.Bitmap(80,80))
+            using (var g = System.Drawing.Graphics.FromImage(tile))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.Clear(System.Drawing.Color.Black);
+                Check(Symbols.Match(tile,p,"app",none,out _)==null,"reject empty canvas");
+                g.DrawEllipse(System.Drawing.Pens.White,32,32,17,17);
+                Check(Symbols.Match(tile,p,"app",none,out _)==null,"reject ambiguous circle");
+                foreach (int size in new[]{16,20,24,32,40})
+                foreach (bool dark in new[]{true,false})
+                {
+                    g.Clear(dark ? System.Drawing.Color.FromArgb(37,41,43) : System.Drawing.Color.White);
+                    using (var pen=new System.Drawing.Pen(dark ? System.Drawing.Color.Orange : System.Drawing.Color.DarkBlue, size*.1f))
+                    {
+                        g.DrawEllipse(pen,40-size*.45f,40-size*.45f,size*.64f,size*.64f);
+                        g.DrawLine(pen,40+size*.1f,40+size*.1f,40+size*.45f,40+size*.45f);
+                    }
+                    var name=Symbols.Match(tile,new System.Drawing.Point(42,39),"app",none,out bool personal);
+                    Check(name=="搜索" && !personal,"hand-drawn search at "+size+" dark="+dark+" actual="+name);
+                }
+                g.Clear(System.Drawing.Color.White);
+                g.FillRectangle(System.Drawing.Brushes.Black,32,30,6,20);
+                g.FillRectangle(System.Drawing.Brushes.Black,42,30,6,20);
+                Check(Symbols.Match(tile,p,"app",none,out _)=="暂停","separate strokes in pause");
+                g.Clear(System.Drawing.Color.White);
+                g.FillRectangle(System.Drawing.Brushes.Black,30,30,8,20);
+                g.FillRectangle(System.Drawing.Brushes.Black,38,42,12,8);
+                IconTemplate saved;
+                using (var crop=tile.Clone(new System.Drawing.Rectangle(24,24,32,32),tile.PixelFormat))
+                    saved=IconTemplate.Learn(crop,"Editor","定位原点");
+                var alias=new IconTemplate { app=saved.app, sample=saved.sample, name="其他" };
+                g.Clear(System.Drawing.Color.Black);
+                g.FillRectangle(System.Drawing.Brushes.Gold,25,25,12,30);
+                g.FillRectangle(System.Drawing.Brushes.Gold,37,43,18,12);
+                Check(Symbols.Match(tile,p,"editor",new[]{saved},out bool learned)=="定位原点" && learned,"scaled recolored app-specific icon");
+                Check(Symbols.Match(tile,p,"other",new[]{saved},out _)==null,"no cross-application label");
+                Check(Symbols.Match(tile,p,"Editor",new[]{saved,alias},out _)==null,"reject tied labels");
+            }
+            var original=new int[240*128];
+            var scene=new int[original.Length];
+            for(int y=62;y<86;y++) for(int x=45;x<150;x++) scene[y*240+x]=0xEEEEEE;
+            Check(DrawnIcon.ChangedBox(original,scene,240,p)==new System.Drawing.Rectangle(45,62,105,24),"isolate new painted tooltip");
+            Check(DrawnIcon.ChangedBox(scene,scene,240,p).IsEmpty,"no OCR of unchanged text");
+            Check(DrawnIcon.ChangedBox(original,scene,240,new System.Drawing.Point(50,66)).IsEmpty,"reject changes under cursor");
+            Check(DrawnIcon.ChangedBox(original,scene,240,new System.Drawing.Point(232,111)).IsEmpty,"reject unrelated change");
+            Check(DrawnIcon.Hint("unknown","Undo (Ctrl+Z)","tooltip",false).Explanation.Contains("撤回"),"native tooltip shortcut");
+            Check(DrawnIcon.Hint("unknown","Save","OCR",true).Estimated,"visual guesses marked");
+            Check(DrawnIcon.Hint("unknown"," 1234 ","OCR",true)==null,"ignore numeric popup");
+        }
         static void Test()
         {
+            DrawnIcons();
             var main = new Main();
             main.Offscreen();
             Check(Course.All.Length >= 4 && Course.All.All(x => x.steps.All(u => new[] { u.title, u.action, u.why, u.check, u.help }.All(a => !string.IsNullOrWhiteSpace(a)))), "complete steps and feedback");
