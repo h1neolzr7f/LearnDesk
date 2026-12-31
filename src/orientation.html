@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>知径练习 · 0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#123e36;background:#edf5ef;font:16px/1.56 "Segoe UI","Microsoft YaHei UI",sans-serif}
+main{margin:3vh 3vw;width:min(94vw,960px);background:white;border-radius:22px;padding:clamp(15px,3vw,30px);border:1px solid #d9e9dd}
+header,footer,.bar,.tabs,nav,.rail,.ide,.hint{display:flex;align-items:center}
+header,footer,.bar,.hint{justify-content:space-between;gap:12px}
+header{font-weight:700;color:#136651;letter-spacing:.4px;font-size:15px}
+#count{background:#e3f5ec;padding:3px 13px;border-radius:14px;white-space:nowrap}
+h1{font-size:clamp(22px,3vw,28px);line-height:1.3;margin:18px 0 6px}
+p{margin:0 0 16px;color:#415d53;min-height:26px}
+button{font:inherit;cursor:pointer;border:none;color:inherit;background:transparent;padding:0}
+button:focus-visible{outline:3px solid #ffbd61;outline-offset:2px}
+.frame{background:#172b32;color:#c7d9da;border-radius:13px;font-size:14px;overflow:hidden}
+.bar{height:42px;justify-content:center;background:#2f464a;color:#e2ecec;letter-spacing:.5px}
+.ide{align-items:stretch;min-height:324px}
+.rail{flex-direction:column;gap:9px;background:#263f44;padding:12px 8px}
+.rail button{width:40px;height:40px;border-radius:7px;display:grid;place-items:center}
+.rail button:last-child{margin-top:auto}
+svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.frame button:hover,.active{background:#416069;color:#fff}
+aside{background:#20373c;padding:17px 12px;width:24%;min-width:128px;display:flex;flex-direction:column;gap:14px}
+#panel{color:#f5faf9;font-weight:600}
+#tree{white-space:pre-wrap;line-height:2;color:#adc7c5}
+#breakpoints{margin-top:auto;background:#30494e;text-align:left;padding:5px 9px;border-radius:4px;font-weight:600}
+section{min-width:0;flex:1;display:flex;flex-direction:column}
+.tabs{height:43px;background:#203439}
+.tabs span{padding:10px 22px;background:#172b32;color:white;border-top:2px solid #68caab}
+code{font:16px/2 Consolas,monospace;display:block;padding:15px 0 15px 8px;white-space:pre;overflow:auto;color:#dee8eb}
+code span,#gutter{width:30px;display:inline-block;text-align:center}
+code b{color:#fa9783;font-weight:500}
+code em{color:#9ae1cd;font-style:normal}
+code small{color:#859fa7;margin-right:17px;font-size:15px}
+#gutter{border-radius:5px;color:#ff766b;font:700 20px/26px "Segoe UI";vertical-align:middle}
+nav{margin-top:auto;gap:16px;border-top:1px solid #42565b;padding:10px 14px;flex-wrap:wrap}
+nav button{padding:3px 6px;border-radius:4px}
+#console{padding:0 18px 13px;color:#b2cbcb}
+.target{position:relative;outline:3px solid #ffa246!important;outline-offset:2px;color:#fff;background:#583e26!important;box-shadow:0 0 0 8px #ffad4b26;z-index:1}
+.target:after{content:attr(data-step);position:absolute;right:-12px;top:-12px;border-radius:50%;background:#ffad57;color:#30200e;font:700 13px/21px "Segoe UI";width:21px;text-align:center}
+.hint{background:#edf7f1;color:#12624d;padding:12px 15px;margin:15px 0;border-radius:10px;font-size:15px}
+.hint.wrong{background:#fff2dc;color:#85451b}
+#note{position:fixed;pointer-events:none;background:#103d34;color:white;max-width:min(310px,85vw);padding:12px 16px;border-radius:10px;box-shadow:0 5px 18px #071c1f44;z-index:10}#explore{background:#106852;color:white;padding:7px 14px}body.free .target{outline:none!important;box-shadow:none;background:transparent!important}body.free .target:after{display:none}footer{font-size:14px;flex-wrap:wrap;color:#586f65}
+footer button{color:#0c654d;font-weight:600;padding:5px 10px;background:#eaf4ed;border-radius:7px}
+footer button:disabled{opacity:.48;cursor:default}
+[hidden]{display:none!important}
+@media(max-width:660px){main{margin:8px auto;padding:12px;width:97%}.frame{font-size:12px}.rail{padding:11px 5px}.rail button{width:29px;height:32px}aside{width:28%;min-width:90px;padding:12px 6px}nav{gap:3px;padding:9px 6px}code{font-size:12px}code small{margin-right:6px}code span,#gutter{width:17px}header{font-size:12px}p{font-size:14px}.ide{min-height:300px}#console{padding:0 9px 10px}.target:after{right:-6px}}
+</style>
+<main>
+<header><span>知径　/　第一课　 ·　VS Code 界面示意</span><span id="count"></span></header>
+<h1 id="title"></h1>
+<p id="instruction"></p>
+<div class="frame">
+<div class="bar">main.py　 —　 demo</div>
+<div class="ide">
+<div class="rail">
+<button id="files" aria-label="资源管理器" title="资源管理器 · Ctrl+Shift+E"><svg viewBox="0 0 24 24"><path d="M8 6h8l4 4v12H8zM16 6v5h4M5 18H3V2h11v1"/></svg></button>
+<button id="search" aria-label="搜索" title="搜索 · Ctrl+Shift+F"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg></button>
+<button id="git" aria-label="源代码管理" title="源代码管理"><svg viewBox="0 0 24 24"><circle cx="6" cy="4" r="2.4"/><circle cx="6" cy="20" r="2.4"/><circle cx="18" cy="7" r="2.4"/><path d="M6 7v10m12-7c0 7-12 0-12 7"/></svg></button>
+<button id="debug" aria-label="运行和调试" title="运行和调试 · Ctrl+Shift+D"><svg viewBox="0 0 24 24"><path d="M9 16 3 20V2l13 8M12 14h8v4a4 4 0 0 1-8 0zM14 13v-1a2 2 0 0 1 4 0v1m-6 3-3-2m11 2 3-2M12 19l-3 2m11-2 3 2M16 18v3"/></svg></button>
+<button id="extensions" aria-label="扩展" title="扩展"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM3 14h7v7H3zM13 14h7v7h-7zM13 6l5-5 5 5-5 5z"/></svg></button>
+<button id="settings" aria-label="管理" title="管理"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button>
+</div>
+<aside><div id="panel"></div><div id="tree"></div><button id="breakpoints" aria-label="断点">›　断点</button><span id="entry" hidden>● main.py　3</span></aside>
+<section>
+<div class="tabs"><span>main.py</span></div>
+<code><span></span><small>1</small><b>def</b> greet(name):
+<span></span><small>2</small>    msg = <em>"Hi "</em> + name
+<button id="gutter" aria-label="第 3 行断点栏" title="切换断点 · F9"> </button><small>3</small>    print(msg)
+<span></span><small>4</small>
+<span></span><small>5</small>greet(<em>"Lin"</em>)</code>
+<nav><button id="problems">问题</button><button id="output">输出</button><button id="consoleTab">调试控制台</button><button id="terminal">终端</button></nav>
+<div id="console"></div>
+</section>
+</div>
+</div>
+<div class="hint" role="status" id="feedback"></div>
+<div id="note" role="status" hidden></div><footer><button id="explore" aria-pressed="false">自由探索</button><span>指向图标按 F2 看讲解</span><div><button id="back">上一步</button>　<button id="reset">重新练习</button></div></footer>
+</main>
+<script>
+const tag='知径练习';
+const $=id=>document.getElementById(id);
+const steps=[
+  ['files','项目文件藏在哪儿？','点左侧最上方的双文件图标，打开「资源管理器」。','资源管理器会列出当前项目的文件。快捷键 Ctrl + Shift + E。'],
+  ['search','在整个项目里找代码','点活动栏的放大镜「搜索」。注意左边的面板会随之变化。','项目搜索用 Ctrl + Shift + F。只查当前文件时用 Ctrl + F。'],
+  ['debug','调试入口在哪儿？','点左侧带小虫的播放图标「运行和调试」，看侧栏切换到哪里。','Ctrl + Shift + D 打开调试视图。打开面板本身不会执行程序。'],
+  ['gutter','让程序停在指定行','点第 3 行行号左边的空白边栏。红点就是断点。','断点标记了调试时希望暂停的位置。在编辑器当前行也可按 F9。'],
+  ['breakpoints','刚放的断点在哪里看？','在「运行和调试」侧栏下方点「断点」，核对文件和行号。','展开后应看到 main.py 第 3 行。真实软件中可再次点红点取消断点。'],
+  ['consoleTab','调试信息去哪儿看？','点下方的「调试控制台」，留意它和「终端」的位置。','调试控制台用于查看调试会话信息。终端用于输入命令。']
+];
+const other={git:'源代码管理用来查看文件改动和提交。',extensions:'扩展用于安装语言支持等工具。',settings:'管理菜单里可以打开设置。',terminal:'终端用于运行命令。',problems:'问题面板列出编辑器发现的错误和警告。',output:'输出面板显示工具和扩展的日志。'};
+let pos=0, exploring=false, hovered=null;
+function explain(button,x,y) {
+  const note=$('note');
+  const label=button.getAttribute('aria-label')||button.textContent;
+  note.textContent=label+' · '+(other[button.id]||steps.find(s=>s[0]===button.id)[3]);
+  note.hidden=false;
+  note.style.left=Math.max(6,Math.min(x+14,innerWidth-note.offsetWidth-8))+'px';
+  note.style.top=(y+note.offsetHeight+24>innerHeight?Math.max(5,y-note.offsetHeight-14):y+17)+'px';
+}
+for(const button of document.querySelectorAll('.frame button')){
+  button.onpointermove=e=>{hovered=button;if(exploring) explain(button,e.clientX,e.clientY);};
+  button.onpointerleave=()=>{hovered=null;$('note').hidden=true;};
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='F2') return;
+  const b=hovered||document.querySelector('.frame button:focus');
+  if(b){e.preventDefault();const r=b.getBoundingClientRect();explain(b,r.right,r.bottom);}
+});
+$('explore').onclick=()=>{
+  exploring=!exploring;
+  document.body.classList.toggle('free',exploring);
+  $('explore').setAttribute('aria-pressed',String(exploring));
+  $('explore').textContent=exploring?'退出探索':'自由探索';
+  $('note').hidden=true;
+  $('reset').disabled=exploring;
+  render();
+};
+function render(){
+  const done=pos===steps.length;
+  document.title=tag+' · '+pos;
+  $('count').textContent=done?'已完成':(pos+1)+' / '+steps.length;
+  $('title').textContent=done?'现在，去真实窗口找一遍':steps[pos][1];
+  $('instruction').textContent=done?'打开知径，选「真实窗口跟练」。换到其他软件，按 Ctrl + Alt + F8 搜索功能名。':steps[pos][2];
+  $('panel').textContent=['工作区','资源管理器','搜索'][pos]||'运行和调试';
+  $('tree').textContent=['选择左侧工具','⌄  DEMO\n    main.py\n    README.md','⌕  搜索\n\n在文件中查找'][pos]||'›  变量\n›  监视\n›  调用堆栈';
+  $('breakpoints').hidden=pos<3;
+  $('breakpoints').textContent=pos<5?'›　断点':'⌄　断点';
+  $('gutter').textContent=pos>=4?'●':' ';
+  $('entry').hidden=pos<5;
+  $('console').textContent=done?'调试控制台已打开 · 尚未启动调试会话':'PS  demo >';
+  $('back').disabled=exploring||!pos;
+  $('feedback').className='hint';
+  $('feedback').textContent=pos?'✓  '+steps[pos-1][3]:'认准橙框里的编号，依次点击。点到其他图标也可以了解它的用途。';
+  if(exploring){
+    $('title').textContent='自由探索';
+    $('instruction').textContent='把鼠标移到任意图标或面板标签上，看看它有什么用。';
+    $('feedback').textContent='当前进度已保留。点下方「退出探索」继续。';
+  }
+  document.querySelectorAll('.frame button').forEach(b=>{
+    const current=!done && b.id===steps[pos][0];
+    b.classList.toggle('target',current);
+    b.classList.toggle('active',b.id===(['','files','search'][pos]||'debug')||b.id===(done?'consoleTab':'terminal'));
+    b.dataset.step=pos+1;
+  });
+}
+document.querySelectorAll('.frame button').forEach(b=>b.onclick=()=>{
+  if(exploring){const r=b.getBoundingClientRect();explain(b,r.left,r.bottom);return;}
+  if(pos<steps.length&&steps[pos][0]===b.id){pos++;render();return;}
+  const info=other[b.id]||steps.find(s=>s[0]===b.id)[3];
+  $('feedback').className='hint wrong';
+  $('feedback').textContent=info+(pos<steps.length?' 继续点橙框标出的目标。':'');
+});
+$('reset').onclick=()=>{pos=0;render();};
+$('back').onclick=()=>{pos=Math.max(0,pos-1);render();};
+render();
+</script>
+</html>

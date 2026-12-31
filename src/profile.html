@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>知径练习 · 0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff5ef;color:#153f36;font:16px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif}
+main{width:min(760px,94%);margin:4vh 3%;padding:clamp(16px,4vw,34px);background:white;border:1px solid #d4e5da;border-radius:22px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font-size:14px;color:#136650;font-weight:700;letter-spacing:.5px}
+#meter{display:flex;gap:5px}
+i{height:6px;width:30px;border-radius:6px;background:#dce8e1}
+i.active{background:#1b9976}
+h1{font-size:clamp(22px,3.3vw,29px);line-height:1.3;margin:18px 0 6px;letter-spacing:-.5px}
+p{margin:0 0 16px;color:#49635b}
+code,pre,input{font:16px/1.55 Consolas,monospace}
+pre{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+article{background:#f1f6f3;padding:14px 18px;border-radius:12px 12px 0 0}
+small{font-weight:650;letter-spacing:.5px}
+section{padding:14px 18px 18px;background:#103b33;color:#d7f7e8;border-radius:0 0 12px 12px}
+section small{color:#a7d3c4}
+label{display:flex;align-items:center;gap:12px;margin-top:10px}
+input{min-width:0;width:100%;padding:8px 10px;border:1px solid #668d7f;border-radius:7px;background:#234d44;color:white}
+input:focus{outline:2px solid #b7f3cf;outline-offset:2px}
+nav{margin:20px 0}
+button{cursor:pointer;border:0;font:600 15px "Microsoft YaHei UI",sans-serif;padding:11px 20px;border-radius:10px;background:#106852;color:white}
+button.secondary{background:#eef5f1;color:#15664e;padding:10px 14px}
+button.go{outline:2px solid #f08e3d;outline-offset:3px}
+#status{padding:14px 16px;border-radius:12px;background:#f1f6f4;overflow-wrap:anywhere}
+#status.error{background:#fff2e9;color:#943f19}
+#status.pass{background:#e3f7ea;color:#106749}
+#results{margin:7px 0 0;font-size:14px}
+#results:empty,[hidden]{display:none}
+.row{padding:3px 0;gap:4px}
+.bad{color:#9c401c}
+.good{color:#106852}
+details{margin-top:15px;font-size:15px}
+summary{color:#106852;font-weight:600;cursor:pointer}
+details p{margin:10px 0}
+footer{font-size:13px;color:#60766c;margin-top:19px}
+@media(max-width:520px){label{display:block}input{margin-top:6px}nav{gap:14px}#meter i{width:18px}}
+</style>
+<main>
+<header><span>知径　/　JavaScript 调试</span><div id="meter" aria-hidden="true"><i></i><i></i><i></i></div></header>
+<h1>接口有数据，为什么读不到用户名？</h1>
+<p id="goal">个人页应该显示昵称，访客显示“访客”。先用一条登录数据复现故障。</p>
+<article>
+  <small>GET /api/profile　·　200 OK　·　本地样例</small>
+  <pre id="json"></pre>
+</article>
+<section>
+  <small>profile.js　 /　 displayName(res)</small>
+  <label><code>return</code><input id="expr" aria-label="返回表达式" maxlength="110" spellcheck="false" autocomplete="off" readonly value="res.user.name"></label>
+</section>
+<nav>
+  <button class="go" id="run">复现报错</button>
+  <button class="secondary" id="reset">重新开始</button>
+</nav>
+<div id="status" role="status"><strong id="feedback">预期输出　林夏</strong><div id="results"></div></div>
+<details id="help"><summary>我卡住了</summary><p id="hint"></p></details>
+<footer>本地运行 · 仅支持本课字段路径、?. 和 ?? 字符串默认值 · Enter 运行</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const tag = '知径练习';
+const expr = $('expr');
+const fixtures = [
+  ['已登录', {data:{user:{name:'林夏'}}}, '林夏'],
+  ['另一位用户', {data:{user:{name:'小周'}}}, '小周'],
+  ['访客', {data:{user:null}}, '访客'],
+  ['缺少昵称', {data:{user:{}}}, '访客']
+];
+const goals = [
+  $('goal').textContent,
+  '对照下方的 JSON，从 res 开始逐层读取。修改下方 return 右侧的表达式。',
+  '登录数据通过了。如果 user 是 null，如何让页面显示“访客”？',
+  '你修好了取值路径，也处理了空数据。再想想，如果 data 也可能缺失呢？'
+];
+const tips = [
+  '200 只表示请求成功。读一下 res 的第一层，那里有 user 吗？',
+  '先取 data，再取 user，最后取 name。试试 res.data.user.name。',
+  '在可能为空的 user 后用 ?. 读取 name，再用 ?? 提供默认值。试试 res.data.user?.name ?? "访客"。',
+  '在 data 后也使用 ?. 即可。?? 仅在左侧是 null 或 undefined 时使用默认值，空字符串会保留。'
+];
+let stage;
+function step(n) {
+  stage=n;
+  document.title=tag+' · '+n;
+  $('goal').textContent=goals[n];
+  $('json').textContent=JSON.stringify(fixtures[n===2?2:0][1]).replaceAll(':',': ');
+  $('run').textContent=['复现报错','验证路径','运行全部测试','再练一次'][n];
+  $('run').classList.toggle('go',n!==3);
+  $('reset').hidden=n===3;
+  expr.readOnly=n===0||n===3;
+  $('help').open=false;
+  $('hint').textContent=tips[n];
+  $('help').querySelector('summary').textContent=n===3?'查看延伸提示':'我卡住了';
+  document.querySelectorAll('i').forEach((el,k)=>el.classList.toggle('active',k<n));
+}
+function message(text,kind='') {
+  $('status').className=kind;
+  $('feedback').textContent=text;
+  $('results').replaceChildren();
+}
+// Interpret a small set of property reads. Never evaluate user-supplied JavaScript.
+function parse(source) {
+  const match=/^res((?:\s*\??\.\s*(?:data|user|name))+)(?:\s*\?\?\s*(["'])([^"'\r\n]*)\2)?\s*;?$/.exec(source.trim());
+  if(!match) throw Error('请从 res 开始，按层写字段名。仅用 data、user、name，默认值请加英文引号。');
+  const parts=Array.from(match[1].matchAll(/(\??\.)\s*(data|user|name)/g));
+  return res=>{
+    let value=res;
+    for(const [,operator,key] of parts) {
+      if(value==null && operator==='?.') { value=undefined; break; }
+      value=value[key];
+    }
+    return value ?? match[3];
+  };
+}
+function reset() {
+  expr.value='res.user.name';
+  step(0);
+  message('预期输出　林夏');
+}
+function run() {
+  if(stage===3) return reset();
+  if(stage===0) {
+    try { parse(expr.value)(fixtures[0][1]); }
+    catch(error) {
+      if(!(error instanceof TypeError)) throw error;
+      step(1);
+      message('TypeError · res.user 是 undefined，无法继续读取 name。','error');
+      expr.focus();
+    }
+    return;
+  }
+  let read;
+  try { read=parse(expr.value); }
+  catch(error) { message(error.message,'error'); return; }
+  const checks=fixtures.map(([title,res,expected])=>{
+    let actual;
+    try { actual=read(res); } catch(error) { actual=error.name; }
+    return {title,expected,actual,ok:actual===expected};
+  });
+  if(!checks[0].ok||!checks[1].ok) {
+    step(1);
+    message('路径未通过。检查 res 和 user 之间的层级，确认最后取到的是 name。','error');
+    return;
+  }
+  const total=checks.filter(t=>t.ok).length;
+  const complete=total===checks.length;
+  step(complete?3:2);
+  message(complete?'4 / 4 通过　可以交付这次修复了。':total+' / 4 通过　再处理访客和缺失字段。',complete?'pass':'');
+  for(const t of checks) {
+    const row=document.createElement('div');
+    row.className='row '+(t.ok?'good':'bad');
+    for(const text of [(t.ok?'✓  ':'×  ')+t.title, t.ok?t.expected:String(t.actual)+'　预期 '+t.expected]) {
+      const span=document.createElement('span');
+      span.textContent=text;
+      row.append(span);
+    }
+    $('results').append(row);
+  }
+}
+$('run').onclick=run;
+$('reset').onclick=reset;
+expr.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing) run();};
+expr.oninput=()=>message('代码已修改。按 Enter 重新验证。');
+reset();
+</script>
+</html>

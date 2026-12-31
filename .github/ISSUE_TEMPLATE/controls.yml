@@ -1,0 +1,21 @@
+name: 定位问题或软件适配
+description: 告诉我们哪个图标或功能找不到，或哪里需要改进
+body:
+  - type: input
+    id: software
+    attributes:
+      label: 软件、版本和界面语言
+      placeholder: VS Code，中文
+    validations:
+      required: true
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 你要找什么？实际发生了什么？
+      description: 说明从哪个窗口开始、当前步骤和期望看到的结果。请先遮挡截图里的私人内容。
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows 版本、屏幕缩放和知径版本
